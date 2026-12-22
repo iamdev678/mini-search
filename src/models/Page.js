@@ -34,6 +34,9 @@ const pageSchema = new mongoose.Schema(
     error: String,
     retries: { type: Number, default: 0 },
     crawledAt: Date,
+    tokenCount: { type: Number, default: 0 },
+    outlinks: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Page' }],
+    pagerank: { type: Number, default: 0 },
   },
   { timestamps: true } // auto-adds createdAt / updatedAt
 );
