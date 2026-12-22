@@ -1,58 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mini Search</title>
-<style>
-  body { font-family: system-ui, sans-serif; max-width: 720px; margin: 40px auto; padding: 0 16px; }
-  form { display: flex; gap: 8px; }
-  input { flex: 1; padding: 10px; font-size: 16px; }
-  button { padding: 10px 16px; font-size: 16px; }
-  .r { margin: 22px 0; }
-  .r a { font-size: 18px; }
-  .u { color: #070; font-size: 13px; }
-  .s { color: #333; margin-top: 4px; }
-  mark { background: #fff3a0; }
-  .m { color: #666; font-size: 13px; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mini Search</title>
+  <link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link href="style.css" rel="stylesheet">
 </head>
-<body>
-<h1>Mini Search</h1>
-<form id="f"><input id="q" placeholder="Search..." autofocus><button>Search</button></form>
-<div id="meta" class="m"></div>
-<div id="out"></div>
-<script>
-const f = document.getElementById('f'), q = document.getElementById('q');
-const out = document.getElementById('out'), meta = document.getElementById('meta');
-
-async function run(term) {
-  const res = await fetch('/api/search?q=' + encodeURIComponent(term));
-  const data = await res.json();
-  meta.textContent = data.error ? data.error : `${data.results.length} results in ${data.tookMs} ms`;
-  out.innerHTML = '';
-  for (const r of data.results || []) {
-    const d = document.createElement('div');
-    d.className = 'r';
-    const a = document.createElement('a');
-    a.href = r.url; a.textContent = r.title;
-    const u = document.createElement('div');
-    u.className = 'u'; u.textContent = r.url;
-    const s = document.createElement('div');
-    s.className = 's'; s.innerHTML = r.snippet; // server already escaped; only <mark> remains
-    d.append(a, u, s);
-    out.append(d);
-  }
-}
-f.addEventListener('submit', (e) => {
-  e.preventDefault();
-  const term = q.value.trim();
-  if (!term) return;
-  history.replaceState(null, '', '?q=' + encodeURIComponent(term));
-  run(term);
-});
-const initial = new URLSearchParams(location.search).get('q');
-if (initial) { q.value = initial; run(initial); }
-</script>
+<body class="min-h-screen bg-base-200">
+  <div class="flex justify-end p-4">
+    <button id="theme" class="btn btn-ghost btn-sm" type="button">Toggle theme</button>
+  </div>
+  <main class="mx-auto max-w-2xl px-4 pb-12">
+    <header id="hero" class="pt-[18vh] text-center transition-all duration-300">
+      <h1 class="mb-6 text-4xl font-bold">Mini <span class="text-primary">Search</span></h1>
+      <form id="form" class="join w-full" role="search">
+        <input id="q" type="search" class="input input-lg join-item w-full" placeholder="Search quotes..." aria-label="Search" autofocus>
+        <button class="btn btn-primary btn-lg join-item">Search</button>
+      </form>
+    </header>
+    <p id="meta" class="my-4 text-sm opacity-60" aria-live="polite"></p>
+    <section id="results" class="space-y-4"></section>
+  </main>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
