@@ -15,6 +15,15 @@ const headers = { 'User-Agent': AGENT };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const robotsCache = new Map();
 
+const nextSlot = new Map(); // host -> earliest time for the next request
+
+async function rateLimit(host) {
+  const now = Date.now();
+  const at = Math.max(now, nextSlot.get(host) ?? 0);
+  nextSlot.set(host, at + DELAY_MS); // reserve before awaiting
+  await sleep(at - now);
+}
+
 async function isAllowed(url) {
   const robotsUrl = new URL('/robots.txt', url).href;
   if (!robotsCache.has(robotsUrl)) {
@@ -42,7 +51,7 @@ const claimNextPage = () =>
 
 async function crawlPage(page) {
   if (!(await isAllowed(page.url))) throw new Error('Blocked by robots.txt');
-  await sleep(DELAY_MS);
+  await rateLimit(page.domain);
   const res = await fetch(page.url, { headers, signal: AbortSignal.timeout(10000) });
   page.httpStatus = res.status;
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
