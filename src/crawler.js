@@ -9,6 +9,7 @@ const { MONGO_URI, SEED_URL } = process.env;
 const MAX_PAGES = Number(process.env.MAX_PAGES ?? 50);
 const MAX_DEPTH = Number(process.env.MAX_DEPTH ?? 3);
 const DELAY_MS = Number(process.env.DELAY_MS ?? 1000);
+const CONCURRENCY = Number(process.env.CONCURRENCY ?? 4);
 const AGENT = 'MiniSearchBot';
 const headers = { 'User-Agent': AGENT };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -31,7 +32,7 @@ const enqueue = (url, depth) =>
     { upsert: true }
   );
 
-// Step 1: find and mark in ONE atomic operation
+// find and mark in ONE atomic operation
 const claimNextPage = () =>
   Page.findOneAndUpdate(
     { status: 'queued' },
@@ -61,16 +62,39 @@ async function crawlPage(page) {
 await connectDB(MONGO_URI);
 await enqueue(normalizeUrl(SEED_URL), 0);
 
-while ((await Page.countDocuments({ status: 'done' })) < MAX_PAGES) {
-  const page = await claimNextPage();
-  if (!page) break;
-  try {
-    await crawlPage(page);
-    console.log('done', page.url);
-  } catch (err) {
-    page.set({ status: 'failed', error: err.message });
-    console.log('failed', page.url, err.message);
+let done = await Page.countDocuments({ status: 'done' });
+let active = 0; // pages being worked on right now
+
+async function worker(id) {
+  while (done < MAX_PAGES) {
+    // don't start more pages than the limit allows
+    if (done + active >= MAX_PAGES) { await sleep(200); continue; }
+
+    active++; // reserve a slot before any await
+    try {
+      const page = await claimNextPage();
+      if (!page) {
+        if (active === 1) break; // nobody else can add links
+        await sleep(200);
+        continue;
+      }
+      try {
+        await crawlPage(page);
+        await page.save();
+        done++;
+        console.log(`[w${id}] done`, page.url);
+      } catch (err) {
+        page.set({ status: 'failed', error: err.message });
+        await page.save();
+        console.log(`[w${id}] failed`, page.url, err.message);
+      }
+    } finally {
+      active--; // also runs on break and continue
+    }
   }
-  await page.save();
 }
+
+console.time('crawl');
+await Promise.all(Array.from({ length: CONCURRENCY }, (_, i) => worker(i + 1)));
+console.timeEnd('crawl');
 process.exit(0);
