@@ -1,0 +1,12 @@
+[
+  { "q": "love", "relevant": ["https://quotes.toscrape.com/tag/love"] },
+  { "q": "life", "relevant": ["https://quotes.toscrape.com/tag/life"] },
+  { "q": "inspirational", "relevant": ["https://quotes.toscrape.com/tag/inspirational"] },
+  { "q": "humor", "relevant": ["https://quotes.toscrape.com/tag/humor"] },
+  { "q": "books", "relevant": ["https://quotes.toscrape.com/tag/books"] },
+  { "q": "friendship", "relevant": ["https://quotes.toscrape.com/tag/friendship"] },
+  { "q": "truth", "relevant": ["https://quotes.toscrape.com/tag/truth"] },
+  { "q": "albert einstein", "relevant": ["https://quotes.toscrape.com/author/Albert-Einstein"] },
+  { "q": "jane austen", "relevant": ["https://quotes.toscrape.com/author/Jane-Austen"] },
+  { "q": "success", "relevant": ["https://quotes.toscrape.com/tag/success"] }
+]

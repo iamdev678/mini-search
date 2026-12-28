@@ -2,10 +2,7 @@ import Term from "./models/Term.js";
 import Page from "./models/Page.js";
 import { tokenize } from "./tokenizer.js";
 import { makeSnippet } from "./snippet.js";
-
-const K1 = 1.2,
-  B = 0.75;
-const PR_WEIGHT = 0.3;
+import { idf, termScore, prBoost } from "./bm25.js";
 
 export async function search(
   query,
@@ -36,21 +33,19 @@ export async function search(
 
   const scores = new Map();
   for (const t of found) {
-    const df = t.documentFrequency;
-    const idf = Math.log(1 + (N - df + 0.5) / (df + 0.5));
+    const termIdf = idf(N, t.documentFrequency);
     for (const p of t.postings) {
       const id = String(p.pageId);
       const dl = meta.get(id)?.tokenCount || avgdl;
-      const s =
-        (idf * (p.tf * (K1 + 1))) / (p.tf + K1 * (1 - B + (B * dl) / avgdl));
-      scores.set(id, (scores.get(id) || 0) + s);
+      scores.set(
+        id,
+        (scores.get(id) || 0) + termScore(termIdf, p.tf, dl, avgdl),
+      );
     }
   }
 
-  // pr * N is 1 for an average page, so the boost doesn't shrink as the crawl grows
   for (const [id, s] of scores) {
-    const pr = meta.get(id)?.pagerank || 0;
-    scores.set(id, s * (1 + PR_WEIGHT * Math.log1p(pr * N)));
+    scores.set(id, prBoost(s, meta.get(id)?.pagerank || 0, N));
   }
 
   // take extra candidates, since some will be dropped as duplicates
