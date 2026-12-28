@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { connectDB } from "./db.js";
 import { search } from "./search.js";
 import mongoose from "mongoose";
-import rateLimit from "express-rate-limit";
+import { rateLimit } from "express-rate-limit";
 
 if (!process.env.MONGO_URI) {
   console.error("MONGO_URI is not set");
